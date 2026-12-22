@@ -13,6 +13,7 @@ const registerForm = $('#registerForm');
 const userNameEl   = $('#userName');
 const loginBtn     = $('#loginBtn');
 const logoutBtn    = $('#logoutBtn');
+const myBookingsBtn = $('#myBookingsBtn');
 
 let session = null;
 
@@ -20,7 +21,11 @@ let session = null;
 // ============================================================
 // Экраны: главная, бронь, бронь принята
 // ============================================================
-const VIEWS = { home: $('#homeView'), book: $('#bookView'), done: $('#doneView') };
+const VIEWS = { home: $('#homeView'), book: $('#bookView'), done: $('#doneView'), mine: $('#mineView') };
+
+function currentView() {
+  return Object.keys(VIEWS).find(key => !VIEWS[key].hidden);
+}
 
 function showView(name) {
   for (const key in VIEWS) VIEWS[key].hidden = key !== name;
@@ -44,6 +49,7 @@ document.querySelectorAll('[data-lang]').forEach(btn => {
     retranslateMessages();
     renderBooking();
     renderDone();
+    renderMine();
   });
 });
 
@@ -240,12 +246,17 @@ function renderSignedOut() {
   userNameEl.hidden = true;
   userNameEl.textContent = '';
   logoutBtn.hidden = true;
+  myBookingsBtn.hidden = true;
   loginBtn.hidden = false;
+  // «Мои брони» без входа недоступны.
+  myBookings = [];
+  if (currentView() === 'mine') showView('home');
 }
 
 async function renderSignedIn(user) {
   loginBtn.hidden = true;
   logoutBtn.hidden = false;
+  myBookingsBtn.hidden = false;
   const name = await loadProfileName(user.id);
   userNameEl.textContent = name || user.email;
   userNameEl.hidden = false;
@@ -522,6 +533,199 @@ $('#doneAgain').addEventListener('click', () => {
   renderBooking();
   showView('book');
 });
+
+
+// ============================================================
+// Мои брони
+// ============================================================
+let myBookings = [];        // брони гостя из базы
+let mineState = 'idle';     // idle | loading | ready | err_network
+let confirmingId = null;    // у какой брони сейчас открыт вопрос «Точно отменить?»
+let cancellingId = null;    // какая бронь сейчас отменяется
+
+const TWO_HOURS = 2 * 60 * 60 * 1000;
+
+function openMine() {
+  setMessage($('#mineMessage'), '');
+  confirmingId = null;
+  showView('mine');
+  loadMyBookings();
+}
+
+myBookingsBtn.addEventListener('click', openMine);
+$('#doneMine').addEventListener('click', openMine);
+$('#mineBack').addEventListener('click', () => showView('home'));
+
+async function loadMyBookings() {
+  mineState = 'loading';
+  renderMine();
+  // Row Level Security из шага 1 вернёт только брони этого гостя.
+  const { data, error } = await db
+    .from('bookings')
+    .select('id, starts_at, guests, comment, status')
+    .order('starts_at', { ascending: true });
+  if (error) {
+    mineState = 'err_network';
+  } else {
+    myBookings = data;
+    mineState = 'ready';
+  }
+  renderMine();
+}
+
+// Время брони по Турции: «Суббота, 26 декабря» и «20:30».
+function bookingDate(startsAt) {
+  return new Intl.DateTimeFormat(locale(), {
+    timeZone: RESTAURANT_TZ, weekday: 'long', day: 'numeric', month: 'long',
+  }).format(new Date(startsAt));
+}
+
+function bookingTime(startsAt) {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: RESTAURANT_TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(startsAt));
+}
+
+function renderMine() {
+  const content = $('#mineContent');
+  content.innerHTML = '';
+
+  if (mineState === 'loading') {
+    content.append(textLine('loadingBookings', 'muted'));
+    return;
+  }
+  if (mineState === 'err_network') {
+    content.append(textLine('err_network', 'form-error'));
+    return;
+  }
+  if (!myBookings.length) {
+    content.append(textLine('noBookings', 'muted'));
+    const book = document.createElement('button');
+    book.type = 'button';
+    book.className = 'btn btn-primary';
+    book.textContent = t('bookTable');
+    book.addEventListener('click', () => { renderBooking(); showView('book'); });
+    content.append(book);
+    return;
+  }
+
+  const now = Date.now();
+  const byStart = (a, b) => new Date(a.starts_at) - new Date(b.starts_at);
+  const upcoming = myBookings.filter(b => new Date(b.starts_at).getTime() > now).sort(byStart);
+  const past = myBookings.filter(b => new Date(b.starts_at).getTime() <= now).sort(byStart).reverse();
+
+  content.append(sectionTitle('upcoming'));
+  if (upcoming.length) upcoming.forEach(b => content.append(bookingCard(b, now)));
+  else content.append(textLine('noUpcoming', 'muted'));
+
+  if (past.length) {
+    content.append(sectionTitle('past'));
+    past.forEach(b => content.append(bookingCard(b, now)));
+  }
+}
+
+function textLine(key, className) {
+  const p = document.createElement('p');
+  p.className = className;
+  p.textContent = t(key);
+  return p;
+}
+
+function sectionTitle(key) {
+  const h = document.createElement('h2');
+  h.className = 'mine-section';
+  h.textContent = t(key);
+  return h;
+}
+
+function bookingCard(b, now) {
+  const card = document.createElement('article');
+  card.className = 'booking-card';
+  if (new Date(b.starts_at).getTime() <= now || b.status === 'cancelled') card.classList.add('is-faded');
+
+  const head = document.createElement('div');
+  head.className = 'booking-head';
+  const when = document.createElement('p');
+  when.className = 'booking-when';
+  when.textContent = `${bookingDate(b.starts_at)} · ${bookingTime(b.starts_at)}`;
+  const status = document.createElement('span');
+  status.className = `status status-${b.status}`;
+  status.textContent = t('status_' + b.status);
+  head.append(when, status);
+  card.append(head);
+
+  const details = document.createElement('p');
+  details.className = 'booking-details';
+  details.textContent = t('guestsCount', { n: b.guests }) + (b.comment ? ` · ${b.comment}` : '');
+  card.append(details);
+
+  // Отменить можно только подтверждённую будущую бронь, если до неё 2 часа и больше.
+  const start = new Date(b.starts_at).getTime();
+  if (b.status === 'confirmed' && start > now) {
+    if (start - now < TWO_HOURS) {
+      card.append(textLine('callToCancel', 'booking-hint'));
+    } else {
+      card.append(cancelControls(b));
+    }
+  }
+  return card;
+}
+
+function cancelControls(b) {
+  const box = document.createElement('div');
+  box.className = 'cancel-box';
+
+  if (confirmingId !== b.id) {
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'btn btn-light btn-small';
+    cancel.textContent = t('cancel');
+    cancel.addEventListener('click', () => {
+      confirmingId = b.id;
+      renderMine();
+    });
+    box.append(cancel);
+    return box;
+  }
+
+  const question = document.createElement('span');
+  question.className = 'cancel-question';
+  question.textContent = t('confirmCancel');
+
+  const yes = document.createElement('button');
+  yes.type = 'button';
+  yes.className = 'btn btn-danger btn-small';
+  yes.textContent = cancellingId === b.id ? t('loading') : t('yesCancel');
+  yes.disabled = cancellingId === b.id;
+  yes.addEventListener('click', () => cancelBooking(b.id));
+
+  const no = document.createElement('button');
+  no.type = 'button';
+  no.className = 'btn btn-light btn-small';
+  no.textContent = t('no');
+  no.disabled = cancellingId === b.id;
+  no.addEventListener('click', () => {
+    confirmingId = null;
+    renderMine();
+  });
+
+  box.append(question, yes, no);
+  return box;
+}
+
+async function cancelBooking(id) {
+  cancellingId = id;
+  renderMine();
+  const { data, error } = await db.rpc('cancel_booking', { p_booking_id: id });
+  cancellingId = null;
+  confirmingId = null;
+
+  if (error) setMessage($('#mineMessage'), 'err_network');
+  else if (!data.ok) setMessage($('#mineMessage'), 'code_' + data.error_code);
+  else setMessage($('#mineMessage'), 'cancelledMsg');
+
+  await loadMyBookings();
+}
 
 
 // ============================================================

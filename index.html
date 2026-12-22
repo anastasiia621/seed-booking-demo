@@ -28,6 +28,7 @@
         <button type="button" data-lang="ru">RU</button>
       </div>
       <span id="userName" class="user-name" hidden></span>
+      <button type="button" id="myBookingsBtn" class="btn btn-outline" data-i18n="myBookings" hidden></button>
       <button type="button" id="loginBtn" class="btn btn-outline" data-i18n="login"></button>
       <button type="button" id="logoutBtn" class="btn btn-outline" data-i18n="logout" hidden></button>
     </div>
@@ -103,8 +104,17 @@
       </dl>
       <div class="done-actions">
         <button type="button" id="doneHome" class="btn btn-light" data-i18n="toHome"></button>
+        <button type="button" id="doneMine" class="btn btn-light" data-i18n="myBookings"></button>
         <button type="button" id="doneAgain" class="btn btn-primary" data-i18n="bookAgain"></button>
       </div>
+    </section>
+
+    <!-- Мои брони -->
+    <section id="mineView" class="view" hidden>
+      <button type="button" class="link-back" id="mineBack" data-i18n="back"></button>
+      <h1 class="view-title" tabindex="-1" data-i18n="myBookings"></h1>
+      <p id="mineMessage" class="mine-message" role="status"></p>
+      <div id="mineContent"></div>
     </section>
   </main>
 
