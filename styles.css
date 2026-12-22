@@ -337,3 +337,247 @@ main { flex: 1; }
   .site-header { justify-content: center; text-align: center; }
   .brand { align-items: center; }
 }
+
+/* ============================================================
+   Шаг 4: экран брони и «Бронь принята»
+   ============================================================ */
+.view {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 16px 48px;
+}
+
+.view-title {
+  margin: 8px 0 24px;
+  font-family: var(--font-title);
+  font-weight: 200;
+  font-size: clamp(36px, 6vw, 56px);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--green-900);
+  outline: none;
+}
+
+.link-back {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  color: var(--green-700);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.book-step {
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.book-step h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  font-size: 17px;
+  color: var(--green-900);
+}
+
+.step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--green-700);
+  color: var(--cream);
+  font-size: 14px;
+}
+
+.small { font-size: 13px; margin: 10px 0 0; }
+
+/* Календарь */
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cal-head {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: capitalize;
+  padding-bottom: 4px;
+}
+
+.cal-day {
+  position: relative;
+  min-width: 0;
+  height: 52px;
+  padding: 0;
+  border: 1px solid var(--cream-dark);
+  border-radius: 10px;
+  background: var(--cream);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+}
+
+.cal-day small {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--wood);
+  text-transform: lowercase;
+}
+
+.cal-day:hover:not(:disabled) { border-color: var(--green-700); }
+
+.cal-day:disabled {
+  color: #b9b2a5;
+  text-decoration: line-through;
+  cursor: not-allowed;
+  background: transparent;
+}
+
+.cal-day[aria-pressed="true"] {
+  background: var(--green-700);
+  border-color: var(--green-700);
+  color: var(--cream);
+}
+
+.cal-day[aria-pressed="true"] small { color: var(--green-200); }
+
+/* Кнопки гостей и времени */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-width: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--cream-dark);
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip:hover { border-color: var(--green-700); }
+
+.chip[aria-pressed="true"] {
+  background: var(--green-700);
+  border-color: var(--green-700);
+  color: var(--cream);
+}
+
+.chip-time { min-width: 72px; }
+
+/* Комментарий */
+.comment {
+  width: 100%;
+  font: inherit;
+  padding: 11px 14px;
+  border: 1px solid #cfc6b6;
+  border-radius: 10px;
+  resize: vertical;
+}
+
+.counter {
+  margin: 4px 0 0;
+  text-align: right;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Итог */
+.book-summary {
+  position: sticky;
+  bottom: 0;
+  background: var(--cream);
+  padding: 14px 0 4px;
+  border-top: 1px solid var(--cream-dark);
+}
+
+.summary {
+  margin: 0 0 10px;
+  font-weight: 600;
+  color: var(--green-900);
+  min-height: 1.5em;
+}
+
+.summary::first-letter { text-transform: uppercase; }
+
+/* Бронь принята */
+.done-view { text-align: center; }
+
+.eyebrow-dark { color: var(--wood); }
+
+.done-details {
+  display: grid;
+  gap: 10px;
+  max-width: 420px;
+  margin: 0 auto 28px;
+  padding: 20px 24px;
+  background: #fff;
+  border-radius: var(--radius);
+  text-align: left;
+}
+
+.done-details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--cream-dark);
+  padding-bottom: 8px;
+}
+
+.done-details div:last-child { border-bottom: 0; padding-bottom: 0; }
+
+.done-details dt { color: var(--muted); }
+
+.done-details dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+#doneDate::first-letter { text-transform: uppercase; }
+
+.done-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-light {
+  background: #fff;
+  color: var(--green-900);
+  border-color: var(--cream-dark);
+}
+
+.auth-note {
+  margin: 0 40px 14px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff;
+  border-left: 4px solid var(--wood);
+  font-size: 14px;
+}
+
+@media (max-width: 520px) {
+  .book-step { padding: 16px 12px; }
+  .calendar { gap: 4px; }
+  .cal-day { height: 44px; font-size: 14px; }
+}

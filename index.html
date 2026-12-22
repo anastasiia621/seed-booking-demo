@@ -34,23 +34,76 @@
   </header>
 
   <main id="top">
-    <section class="hero">
-      <p class="eyebrow" data-i18n="eyebrow"></p>
-      <h1 data-i18n="heroTitle"></h1>
-      <p class="lead" data-i18n="heroLead"></p>
-      <button type="button" id="bookBtn" class="btn btn-primary" data-i18n="bookTable"></button>
-      <p id="bookNote" class="note" data-i18n="bookSoon" hidden></p>
+    <!-- Главная -->
+    <div id="homeView">
+      <section class="hero">
+        <p class="eyebrow" data-i18n="eyebrow"></p>
+        <h1 data-i18n="heroTitle"></h1>
+        <p class="lead" data-i18n="heroLead"></p>
+        <button type="button" id="bookBtn" class="btn btn-primary" data-i18n="bookTable"></button>
+      </section>
+
+      <section class="info">
+        <div class="info-card">
+          <h2 data-i18n="addressTitle"></h2>
+          <p data-i18n="address"></p>
+        </div>
+        <div class="info-card">
+          <h2 data-i18n="hoursTitle"></h2>
+          <p data-i18n="hours"></p>
+          <p class="muted" data-i18n="closedDay"></p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Бронь -->
+    <section id="bookView" class="view" hidden>
+      <button type="button" class="link-back" id="bookBack" data-i18n="back"></button>
+      <h1 class="view-title" tabindex="-1" data-i18n="bookTitle"></h1>
+
+      <div class="book-step">
+        <h2><span class="step-num">1</span><span data-i18n="chooseDate"></span></h2>
+        <div class="calendar" id="calendar" role="group" data-i18n-aria="chooseDate"></div>
+      </div>
+
+      <div class="book-step">
+        <h2><span class="step-num">2</span><span data-i18n="chooseGuests"></span></h2>
+        <div class="chips" id="guestChips" role="group" data-i18n-aria="chooseGuests"></div>
+        <p class="muted small" data-i18n="moreGuests"></p>
+      </div>
+
+      <div class="book-step">
+        <h2><span class="step-num">3</span><span data-i18n="chooseTime"></span></h2>
+        <div class="chips" id="timeChips" role="group" data-i18n-aria="chooseTime"></div>
+        <p class="muted small" id="timeStatus" aria-live="polite"></p>
+      </div>
+
+      <div class="book-step">
+        <h2><span class="step-num">4</span><span data-i18n="commentTitle"></span></h2>
+        <textarea id="comment" class="comment" maxlength="200" rows="3" data-i18n-placeholder="commentPlaceholder" data-i18n-aria="commentTitle"></textarea>
+        <p class="counter"><span id="commentCount">0</span>/200</p>
+      </div>
+
+      <div class="book-summary">
+        <p id="summary" class="summary"></p>
+        <p id="bookError" class="form-error" role="alert"></p>
+        <button type="button" id="confirmBtn" class="btn btn-primary btn-wide" data-i18n="confirm" disabled></button>
+      </div>
     </section>
 
-    <section class="info">
-      <div class="info-card">
-        <h2 data-i18n="addressTitle"></h2>
-        <p data-i18n="address"></p>
-      </div>
-      <div class="info-card">
-        <h2 data-i18n="hoursTitle"></h2>
-        <p data-i18n="hours"></p>
-        <p class="muted" data-i18n="closedDay"></p>
+    <!-- Бронь принята -->
+    <section id="doneView" class="view done-view" hidden>
+      <p class="eyebrow eyebrow-dark" data-i18n="doneEyebrow"></p>
+      <h1 class="view-title" tabindex="-1" data-i18n="doneTitle"></h1>
+      <dl class="done-details">
+        <div><dt data-i18n="date"></dt><dd id="doneDate"></dd></div>
+        <div><dt data-i18n="time"></dt><dd id="doneTime"></dd></div>
+        <div><dt data-i18n="guests"></dt><dd id="doneGuests"></dd></div>
+        <div><dt data-i18n="comment"></dt><dd id="doneComment"></dd></div>
+      </dl>
+      <div class="done-actions">
+        <button type="button" id="doneHome" class="btn btn-light" data-i18n="toHome"></button>
+        <button type="button" id="doneAgain" class="btn btn-primary" data-i18n="bookAgain"></button>
       </div>
     </section>
   </main>
@@ -62,6 +115,8 @@
   <!-- Окно входа и регистрации -->
   <dialog id="authDialog" class="auth-dialog" aria-labelledby="authTitle">
     <button type="button" class="dialog-close" id="authClose" data-i18n-aria="close">×</button>
+
+    <p id="authNote" class="auth-note" data-i18n="loginToBook" hidden></p>
 
     <div class="tabs" role="tablist">
       <button type="button" role="tab" id="tabLogin" data-tab="login" aria-selected="true" data-i18n="tabLogin"></button>
