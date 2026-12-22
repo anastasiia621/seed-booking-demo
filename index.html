@@ -29,6 +29,7 @@
       </div>
       <span id="userName" class="user-name" hidden></span>
       <button type="button" id="myBookingsBtn" class="btn btn-outline" data-i18n="myBookings" hidden></button>
+      <button type="button" id="adminBtn" class="btn btn-outline" data-i18n="admin" hidden></button>
       <button type="button" id="loginBtn" class="btn btn-outline" data-i18n="login"></button>
       <button type="button" id="logoutBtn" class="btn btn-outline" data-i18n="logout" hidden></button>
     </div>
@@ -115,6 +116,31 @@
       <h1 class="view-title" tabindex="-1" data-i18n="myBookings"></h1>
       <p id="mineMessage" class="mine-message" role="status"></p>
       <div id="mineContent"></div>
+    </section>
+
+    <!-- Админка -->
+    <section id="adminView" class="view view-wide" hidden>
+      <button type="button" class="link-back" id="adminBack" data-i18n="back"></button>
+      <h1 class="view-title" tabindex="-1" data-i18n="adminTitle"></h1>
+
+      <p id="adminDenied" class="mine-message denied" data-i18n="noAccess" hidden></p>
+      <p id="adminLoading" class="muted" data-i18n="loadingBookings" hidden></p>
+
+      <div id="adminPanel" hidden>
+        <div class="admin-toolbar">
+          <div class="day-nav">
+            <button type="button" id="dayPrev" class="btn btn-light btn-small" data-i18n-aria="prevDay">‹</button>
+            <input type="date" id="adminDate" class="admin-date" data-i18n-aria="date">
+            <button type="button" id="dayNext" class="btn btn-light btn-small" data-i18n-aria="nextDay">›</button>
+            <button type="button" id="dayToday" class="btn btn-light btn-small" data-i18n="today"></button>
+          </div>
+          <input type="search" id="adminSearch" class="admin-search" data-i18n-placeholder="searchPlaceholder" data-i18n-aria="searchPlaceholder">
+          <button type="button" id="adminRefresh" class="btn btn-primary btn-small" data-i18n="refresh"></button>
+        </div>
+        <p id="adminSummary" class="summary"></p>
+        <p id="adminMessage" class="mine-message" role="status"></p>
+        <div id="adminList"></div>
+      </div>
     </section>
   </main>
 

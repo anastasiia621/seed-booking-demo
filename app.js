@@ -14,6 +14,7 @@ const userNameEl   = $('#userName');
 const loginBtn     = $('#loginBtn');
 const logoutBtn    = $('#logoutBtn');
 const myBookingsBtn = $('#myBookingsBtn');
+const adminBtn     = $('#adminBtn');
 
 let session = null;
 
@@ -21,7 +22,10 @@ let session = null;
 // ============================================================
 // Экраны: главная, бронь, бронь принята
 // ============================================================
-const VIEWS = { home: $('#homeView'), book: $('#bookView'), done: $('#doneView'), mine: $('#mineView') };
+const VIEWS = {
+  home: $('#homeView'), book: $('#bookView'), done: $('#doneView'),
+  mine: $('#mineView'), admin: $('#adminView'),
+};
 
 function currentView() {
   return Object.keys(VIEWS).find(key => !VIEWS[key].hidden);
@@ -29,6 +33,10 @@ function currentView() {
 
 function showView(name) {
   for (const key in VIEWS) VIEWS[key].hidden = key !== name;
+  // Адрес #admin — только у админки. Уходим с неё — убираем его из адреса.
+  if (name !== 'admin' && location.hash === '#admin') {
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   window.scrollTo(0, 0);
   const title = VIEWS[name].querySelector('.view-title');
   if (title) title.focus({ preventScroll: true });
@@ -50,6 +58,7 @@ document.querySelectorAll('[data-lang]').forEach(btn => {
     renderBooking();
     renderDone();
     renderMine();
+    renderAdmin();
   });
 });
 
@@ -236,10 +245,10 @@ logoutBtn.addEventListener('click', async () => {
 // ============================================================
 // Шапка: вошёл или нет
 // ============================================================
-async function loadProfileName(userId) {
-  const { data, error } = await db.from('profiles').select('name').eq('id', userId).single();
-  if (error || !data) return '';
-  return data.name;
+async function loadProfile(userId) {
+  const { data, error } = await db.from('profiles').select('name, role').eq('id', userId).single();
+  if (error || !data) return { name: '', role: 'guest' };
+  return data;
 }
 
 function renderSignedOut() {
@@ -247,19 +256,24 @@ function renderSignedOut() {
   userNameEl.textContent = '';
   logoutBtn.hidden = true;
   myBookingsBtn.hidden = true;
+  adminBtn.hidden = true;
   loginBtn.hidden = false;
   // «Мои брони» без входа недоступны.
   myBookings = [];
   if (currentView() === 'mine') showView('home');
+  if (currentView() === 'admin') loadAdmin(); // покажет «нет доступа»
 }
 
 async function renderSignedIn(user) {
   loginBtn.hidden = true;
   logoutBtn.hidden = false;
   myBookingsBtn.hidden = false;
-  const name = await loadProfileName(user.id);
-  userNameEl.textContent = name || user.email;
+  const profile = await loadProfile(user.id);
+  userNameEl.textContent = profile.name || user.email;
   userNameEl.hidden = false;
+  // Кнопка — только для удобства. Доступ к данным всё равно проверяет база.
+  adminBtn.hidden = profile.role !== 'admin';
+  if (currentView() === 'admin') loadAdmin();
 }
 
 // Supabase сообщает о входе и выходе, в том числе при загрузке страницы.
@@ -729,7 +743,196 @@ async function cancelBooking(id) {
 
 
 // ============================================================
+// Админка
+// ============================================================
+let adminDay = restaurantToday();
+let adminState = 'idle';      // idle | loading | ready | denied | err_network
+let adminBookings = [];
+let adminConfirmId = null;    // у какой брони открыт вопрос «Точно отменить?»
+let adminBusyId = null;       // у какой брони сейчас меняется статус
+let adminSearchTimer = null;
+
+const adminDateEl = $('#adminDate');
+const adminSearchEl = $('#adminSearch');
+
+function openAdmin() {
+  setMessage($('#adminMessage'), '');
+  adminConfirmId = null;
+  if (location.hash !== '#admin') history.replaceState(null, '', '#admin');
+  showView('admin');
+  loadAdmin();
+}
+
+adminBtn.addEventListener('click', openAdmin);
+$('#adminBack').addEventListener('click', () => showView('home'));
+window.addEventListener('hashchange', () => { if (location.hash === '#admin') openAdmin(); });
+
+function setAdminDay(iso) {
+  adminDay = iso;
+  adminConfirmId = null;
+  setMessage($('#adminMessage'), '');
+  loadAdmin();
+}
+
+$('#dayPrev').addEventListener('click', () => setAdminDay(addDays(adminDay, -1)));
+$('#dayNext').addEventListener('click', () => setAdminDay(addDays(adminDay, 1)));
+$('#dayToday').addEventListener('click', () => setAdminDay(restaurantToday()));
+adminDateEl.addEventListener('change', () => { if (adminDateEl.value) setAdminDay(adminDateEl.value); });
+$('#adminRefresh').addEventListener('click', () => loadAdmin());
+
+// Поиск: ждём, пока перестанут печатать, и только потом спрашиваем базу.
+adminSearchEl.addEventListener('input', () => {
+  clearTimeout(adminSearchTimer);
+  adminSearchTimer = setTimeout(loadAdmin, 300);
+});
+
+let adminRequest = 0;
+async function loadAdmin() {
+  const requestId = ++adminRequest;
+  if (!adminBookings.length) adminState = 'loading';
+  renderAdmin();
+
+  // Права проверяет сама функция в базе: гость получит not_admin, без входа — отказ.
+  const { data, error } = await db.rpc('admin_list_bookings', {
+    p_date: adminDay,
+    p_search: adminSearchEl.value.trim() || null,
+  });
+  if (requestId !== adminRequest) return;
+
+  if (error) {
+    // Без входа у гостя нет права вызывать функцию вообще — это тоже «нет доступа».
+    adminState = error.code === '42501' ? 'denied' : 'err_network';
+    adminBookings = [];
+  } else if (!data.ok) {
+    adminState = ['not_admin', 'not_logged_in'].includes(data.error_code) ? 'denied' : 'err_network';
+    adminBookings = [];
+  } else {
+    adminState = 'ready';
+    adminBookings = data.bookings;
+  }
+  renderAdmin();
+}
+
+function renderAdmin() {
+  const denied = adminState === 'denied';
+  $('#adminDenied').hidden = !denied;
+  $('#adminLoading').hidden = adminState !== 'loading';
+  $('#adminPanel').hidden = denied || adminState === 'loading' || adminState === 'idle';
+  adminDateEl.value = adminDay;
+
+  const list = $('#adminList');
+  list.innerHTML = '';
+  if (adminState === 'err_network') {
+    list.append(textLine('err_network', 'form-error'));
+    $('#adminSummary').textContent = '';
+    return;
+  }
+  if (adminState !== 'ready') return;
+
+  // Итог дня: без отменённых броней.
+  const active = adminBookings.filter(b => b.status !== 'cancelled');
+  const guests = active.reduce((sum, b) => sum + b.guests, 0);
+  $('#adminSummary').textContent =
+    formatDate(adminDay, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' +
+    t('adminSummary', { b: active.length, g: guests });
+
+  if (!adminBookings.length) {
+    list.append(textLine('adminEmpty', 'muted'));
+    return;
+  }
+  adminBookings.forEach(b => list.append(adminRow(b)));
+}
+
+function adminStatusLabel(status) {
+  return status === 'arrived' || status === 'no_show' ? t('astatus_' + status) : t('status_' + status);
+}
+
+function adminRow(b) {
+  const row = document.createElement('article');
+  row.className = 'admin-row';
+  if (b.status === 'cancelled') row.classList.add('is-faded');
+
+  const time = document.createElement('div');
+  time.className = 'admin-time';
+  time.innerHTML = `<strong></strong><small></small>`;
+  time.querySelector('strong').textContent = b.time;
+  time.querySelector('small').textContent = `${t('table')} ${b.table}`;
+
+  const who = document.createElement('div');
+  who.className = 'admin-who';
+  const name = document.createElement('p');
+  name.className = 'admin-name';
+  name.textContent = b.name;
+  const phone = document.createElement('a');
+  phone.className = 'admin-phone';
+  phone.href = 'tel:' + String(b.phone).replace(/[^0-9+]/g, '');
+  phone.textContent = b.phone;
+  const details = document.createElement('p');
+  details.className = 'booking-details';
+  details.textContent = t('guestsCount', { n: b.guests }) + (b.comment ? ` · ${b.comment}` : '');
+  who.append(name, phone, details);
+
+  const side = document.createElement('div');
+  side.className = 'admin-side';
+  const status = document.createElement('span');
+  status.className = `status status-${b.status}`;
+  status.textContent = adminStatusLabel(b.status);
+  side.append(status);
+  if (b.status !== 'cancelled') side.append(adminActions(b));
+
+  row.append(time, who, side);
+  return row;
+}
+
+function adminActions(b) {
+  const box = document.createElement('div');
+  box.className = 'cancel-box';
+  const busy = adminBusyId === b.id;
+
+  if (adminConfirmId === b.id) {
+    const question = document.createElement('span');
+    question.className = 'cancel-question';
+    question.textContent = t('confirmCancel');
+    box.append(question,
+      actionButton(busy ? t('loading') : t('yesCancel'), 'btn-danger', busy, () => setStatus(b.id, 'cancelled')),
+      actionButton(t('no'), 'btn-light', busy, () => { adminConfirmId = null; renderAdmin(); }));
+    return box;
+  }
+
+  if (b.status !== 'arrived') box.append(actionButton(t('markArrived'), 'btn-primary', busy, () => setStatus(b.id, 'arrived')));
+  if (b.status !== 'no_show') box.append(actionButton(t('markNoShow'), 'btn-light', busy, () => setStatus(b.id, 'no_show')));
+  box.append(actionButton(t('cancel'), 'btn-light', busy, () => { adminConfirmId = b.id; renderAdmin(); }));
+  return box;
+}
+
+function actionButton(text, style, disabled, onClick) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = `btn ${style} btn-small`;
+  btn.textContent = text;
+  btn.disabled = disabled;
+  btn.addEventListener('click', onClick);
+  return btn;
+}
+
+async function setStatus(id, status) {
+  adminBusyId = id;
+  renderAdmin();
+  const { data, error } = await db.rpc('admin_set_status', { p_booking_id: id, p_status: status });
+  adminBusyId = null;
+  adminConfirmId = null;
+
+  if (error) setMessage($('#adminMessage'), 'err_network');
+  else if (!data.ok) setMessage($('#adminMessage'), 'code_' + data.error_code);
+  else setMessage($('#adminMessage'), status === 'cancelled' ? 'cancelledMsg' : 'statusSaved');
+
+  await loadAdmin();
+}
+
+
+// ============================================================
 // Старт
 // ============================================================
 applyTranslations();
 renderBooking();
+if (location.hash === '#admin') openAdmin();

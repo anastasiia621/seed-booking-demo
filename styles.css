@@ -681,3 +681,95 @@ main { flex: 1; }
 }
 
 .btn-danger:hover:not(:disabled) { background: #6f1f17; }
+
+/* ============================================================
+   Шаг 6: админка
+   ============================================================ */
+.view-wide { max-width: 1000px; }
+
+.denied { border-left-color: #8c2a20; }
+
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.day-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.admin-date { min-width: 0; max-width: 170px; }
+
+.admin-date,
+.admin-search {
+  font: inherit;
+  padding: 8px 12px;
+  border: 1px solid #cfc6b6;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.admin-search { flex: 1; min-width: 180px; }
+
+.admin-row {
+  display: grid;
+  grid-template-columns: 90px 1fr auto;
+  gap: 16px;
+  align-items: start;
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border-left: 4px solid var(--green-700);
+}
+
+.admin-row.is-faded {
+  border-left-color: var(--cream-dark);
+  opacity: 0.7;
+}
+
+.admin-time strong {
+  display: block;
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-size: 26px;
+  color: var(--green-900);
+  line-height: 1.1;
+}
+
+.admin-time small { color: var(--muted); font-weight: 600; }
+
+.admin-name { margin: 0; font-weight: 700; }
+
+.admin-phone {
+  color: var(--green-700);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-phone:hover { text-decoration: underline; }
+
+.admin-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.admin-side .cancel-box { margin-top: 0; justify-content: flex-end; }
+
+@media (max-width: 640px) {
+  .admin-row { grid-template-columns: 70px 1fr; }
+  .admin-side {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+  }
+  .admin-side .cancel-box { justify-content: flex-start; }
+}
