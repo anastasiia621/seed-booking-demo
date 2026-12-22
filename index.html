@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Демо: не показывать сайт в поиске -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>SEED Fethiye — Rezervasyon (Demo)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Antonio:wght@200;400&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="demo-banner" data-i18n="demo"></div>
+
+  <header class="site-header">
+    <a class="brand" href="#top">
+      <span class="brand-name">SEED</span>
+      <span class="brand-tag">culinary • plants • design</span>
+    </a>
+
+    <div class="header-actions">
+      <div class="lang-switch" role="group" data-i18n-aria="language">
+        <button type="button" data-lang="tr">TR</button>
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="ru">RU</button>
+      </div>
+      <span id="userName" class="user-name" hidden></span>
+      <button type="button" id="loginBtn" class="btn btn-outline" data-i18n="login"></button>
+      <button type="button" id="logoutBtn" class="btn btn-outline" data-i18n="logout" hidden></button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <p class="eyebrow" data-i18n="eyebrow"></p>
+      <h1 data-i18n="heroTitle"></h1>
+      <p class="lead" data-i18n="heroLead"></p>
+      <button type="button" id="bookBtn" class="btn btn-primary" data-i18n="bookTable"></button>
+      <p id="bookNote" class="note" data-i18n="bookSoon" hidden></p>
+    </section>
+
+    <section class="info">
+      <div class="info-card">
+        <h2 data-i18n="addressTitle"></h2>
+        <p data-i18n="address"></p>
+      </div>
+      <div class="info-card">
+        <h2 data-i18n="hoursTitle"></h2>
+        <p data-i18n="hours"></p>
+        <p class="muted" data-i18n="closedDay"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p data-i18n="footer"></p>
+  </footer>
+
+  <!-- Окно входа и регистрации -->
+  <dialog id="authDialog" class="auth-dialog" aria-labelledby="authTitle">
+    <button type="button" class="dialog-close" id="authClose" data-i18n-aria="close">×</button>
+
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabLogin" data-tab="login" aria-selected="true" data-i18n="tabLogin"></button>
+      <button type="button" role="tab" id="tabRegister" data-tab="register" aria-selected="false" data-i18n="tabRegister"></button>
+    </div>
+
+    <form id="loginForm" class="auth-form" novalidate>
+      <h2 id="authTitle" data-i18n="loginTitle"></h2>
+      <label class="field">
+        <span data-i18n="email"></span>
+        <input type="email" name="email" autocomplete="email" required>
+        <small class="field-error" data-for="email"></small>
+      </label>
+      <label class="field">
+        <span data-i18n="password"></span>
+        <input type="password" name="password" autocomplete="current-password" required>
+        <small class="field-error" data-for="password"></small>
+      </label>
+      <p class="form-error" role="alert"></p>
+      <button type="submit" class="btn btn-primary btn-wide" data-i18n="submitLogin"></button>
+    </form>
+
+    <form id="registerForm" class="auth-form" novalidate hidden>
+      <h2 data-i18n="registerTitle"></h2>
+      <label class="field">
+        <span data-i18n="name"></span>
+        <input type="text" name="name" autocomplete="name" maxlength="80" required>
+        <small class="field-error" data-for="name"></small>
+      </label>
+      <label class="field">
+        <span data-i18n="phone"></span>
+        <input type="tel" name="phone" autocomplete="tel" maxlength="30" data-i18n-placeholder="phonePlaceholder" required>
+        <small class="field-error" data-for="phone"></small>
+      </label>
+      <label class="field">
+        <span data-i18n="email"></span>
+        <input type="email" name="email" autocomplete="email" required>
+        <small class="field-error" data-for="email"></small>
+      </label>
+      <label class="field">
+        <span data-i18n="password"></span>
+        <input type="password" name="password" autocomplete="new-password" minlength="8" required>
+        <small class="hint" data-i18n="passwordHint"></small>
+        <small class="field-error" data-for="password"></small>
+      </label>
+      <p class="form-error" role="alert"></p>
+      <button type="submit" class="btn btn-primary btn-wide" data-i18n="submitRegister"></button>
+    </form>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
