@@ -333,6 +333,21 @@ main { flex: 1; }
 
 .form-error { margin-bottom: 12px; }
 
+.form-ok {
+  margin: 0 0 12px;
+  color: var(--green-700);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.form-ok:empty { display: none; }
+
+.tabs[hidden] { display: none; }
+
+.auth-text { margin: 0 0 16px; font-size: 15px; }
+
+.auth-link { display: block; margin: 12px auto 0; }
+
 @media (max-width: 520px) {
   .brand-name { font-size: 32px; }
   .site-header { justify-content: center; text-align: center; }

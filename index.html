@@ -154,7 +154,7 @@
 
     <p id="authNote" class="auth-note" data-i18n="loginToBook" hidden></p>
 
-    <div class="tabs" role="tablist">
+    <div class="tabs" id="authTabs" role="tablist">
       <button type="button" role="tab" id="tabLogin" data-tab="login" aria-selected="true" data-i18n="tabLogin"></button>
       <button type="button" role="tab" id="tabRegister" data-tab="register" aria-selected="false" data-i18n="tabRegister"></button>
     </div>
@@ -173,10 +173,50 @@
       </label>
       <p class="form-error" role="alert"></p>
       <button type="submit" class="btn btn-primary btn-wide" data-i18n="submitLogin"></button>
+      <button type="button" class="link-back auth-link" id="forgotBtn" data-i18n="forgotLink"></button>
     </form>
 
+    <!-- Забыли пароль: письмо со ссылкой -->
+    <form id="forgotForm" class="auth-form" novalidate hidden>
+      <h2 id="forgotTitle" data-i18n="forgotTitle"></h2>
+      <p class="auth-text" data-i18n="forgotText"></p>
+      <label class="field">
+        <span data-i18n="email"></span>
+        <input type="email" name="email" autocomplete="email" required>
+        <small class="field-error" data-for="email"></small>
+      </label>
+      <p class="form-error" role="alert"></p>
+      <p class="form-ok" role="status"></p>
+      <button type="submit" class="btn btn-primary btn-wide" data-i18n="forgotSubmit"></button>
+      <button type="button" class="link-back auth-link" id="forgotBack" data-i18n="forgotBack"></button>
+    </form>
+
+    <!-- Новый пароль: открывается по ссылке из письма -->
+    <form id="newPasswordForm" class="auth-form" novalidate hidden>
+      <h2 id="newPasswordTitle" data-i18n="newPasswordTitle"></h2>
+      <label class="field">
+        <span data-i18n="newPassword"></span>
+        <input type="password" name="password" autocomplete="new-password" minlength="8" required>
+        <small class="hint" data-i18n="passwordHint"></small>
+        <small class="field-error" data-for="password"></small>
+      </label>
+      <label class="field">
+        <span data-i18n="repeatPassword"></span>
+        <input type="password" name="password2" autocomplete="new-password" required>
+        <small class="field-error" data-for="password2"></small>
+      </label>
+      <p class="form-error" role="alert"></p>
+      <button type="submit" class="btn btn-primary btn-wide" data-i18n="newPasswordSubmit"></button>
+    </form>
+
+    <div id="passwordDone" class="auth-form" hidden>
+      <h2 id="passwordDoneTitle" data-i18n="passwordDoneTitle"></h2>
+      <p class="auth-text" data-i18n="passwordDoneText"></p>
+      <button type="button" class="btn btn-primary btn-wide" id="passwordDoneBtn" data-i18n="passwordDoneBtn"></button>
+    </div>
+
     <form id="registerForm" class="auth-form" novalidate hidden>
-      <h2 data-i18n="registerTitle"></h2>
+      <h2 id="registerTitle" data-i18n="registerTitle"></h2>
       <label class="field">
         <span data-i18n="name"></span>
         <input type="text" name="name" autocomplete="name" maxlength="80" required>

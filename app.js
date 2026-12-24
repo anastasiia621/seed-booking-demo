@@ -2,6 +2,12 @@
 // Шаг 3: подключение к Supabase, регистрация, вход, выход.
 // Шаг 4: экран брони (календарь, гости, свободное время, комментарий) и экран «Бронь принята».
 
+// Ссылка из письма «Забыли пароль?» приносит данные в адресе после #.
+// Читаем их до createClient: он уберёт их из адреса.
+const linkParams = new URLSearchParams(location.hash.slice(1));
+const openedByRecoveryLink = linkParams.get('type') === 'recovery';
+const recoveryLinkFailed = linkParams.has('error_code');
+
 const { supabaseUrl, supabaseKey } = window.SEED_CONFIG;
 const db = window.supabase.createClient(supabaseUrl, supabaseKey);
 
@@ -10,6 +16,9 @@ const $ = selector => document.querySelector(selector);
 const authDialog   = $('#authDialog');
 const loginForm    = $('#loginForm');
 const registerForm = $('#registerForm');
+const forgotForm   = $('#forgotForm');
+const newPasswordForm = $('#newPasswordForm');
+const passwordDone = $('#passwordDone');
 const userNameEl   = $('#userName');
 const loginBtn     = $('#loginBtn');
 const logoutBtn    = $('#logoutBtn');
@@ -80,28 +89,50 @@ function setMessage(el, key) {
 // ============================================================
 // Гость нажал «Подтвердить» без входа: после входа бронь отправится сама.
 let pendingBooking = false;
+// Гость пришёл по ссылке из письма и ещё не задал новый пароль.
+let recovering = false;
+
+// Все состояния окна: форма и её заголовок.
+const AUTH_PANELS = {
+  login:       { el: loginForm,       title: 'authTitle' },
+  register:    { el: registerForm,    title: 'registerTitle' },
+  forgot:      { el: forgotForm,      title: 'forgotTitle' },
+  newPassword: { el: newPasswordForm, title: 'newPasswordTitle' },
+  done:        { el: passwordDone,    title: 'passwordDoneTitle' },
+};
 
 function openAuth(tab = 'login') {
   $('#authNote').hidden = !pendingBooking;
   switchTab(tab);
-  authDialog.showModal();
+  if (!authDialog.open) authDialog.showModal();
 }
 
 function switchTab(tab) {
-  const isLogin = tab === 'login';
-  loginForm.hidden = !isLogin;
-  registerForm.hidden = isLogin;
-  $('#tabLogin').setAttribute('aria-selected', String(isLogin));
-  $('#tabRegister').setAttribute('aria-selected', String(!isLogin));
-  clearErrors(loginForm);
-  clearErrors(registerForm);
-  const firstInput = (isLogin ? loginForm : registerForm).querySelector('input');
-  if (authDialog.open) firstInput.focus();
+  for (const key in AUTH_PANELS) AUTH_PANELS[key].el.hidden = key !== tab;
+  // Вкладки «Вход / Регистрация» не нужны при восстановлении пароля.
+  $('#authTabs').hidden = tab !== 'login' && tab !== 'register';
+  $('#tabLogin').setAttribute('aria-selected', String(tab === 'login'));
+  $('#tabRegister').setAttribute('aria-selected', String(tab === 'register'));
+  authDialog.setAttribute('aria-labelledby', AUTH_PANELS[tab].title);
+  [loginForm, registerForm, forgotForm, newPasswordForm].forEach(clearErrors);
+  setMessage(forgotForm.querySelector('.form-ok'), '');
+  const first = AUTH_PANELS[tab].el.querySelector('input, button');
+  if (authDialog.open) first.focus();
 }
 
 // Окно закрыли без входа — бронь не отправляем.
-function cancelAuth() {
+function dismissAuth() {
   pendingBooking = false;
+  // Ссылка из письма уже впустила в аккаунт. Пароль не задан — выходим.
+  if (recovering) {
+    recovering = false;
+    newPasswordForm.reset();
+    db.auth.signOut({ scope: 'local' });
+  }
+}
+
+function cancelAuth() {
+  dismissAuth();
   authDialog.close();
 }
 
@@ -109,7 +140,7 @@ document.querySelectorAll('[data-tab]').forEach(btn => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
 $('#authClose').addEventListener('click', cancelAuth);
-authDialog.addEventListener('cancel', () => { pendingBooking = false; }); // клавиша Esc
+authDialog.addEventListener('cancel', dismissAuth); // клавиша Esc
 loginBtn.addEventListener('click', () => { pendingBooking = false; openAuth('login'); });
 
 // После успешного входа или регистрации: если гость ждал бронь — отправляем её.
@@ -149,6 +180,9 @@ function authErrorKey(error) {
   if (code === 'user_already_exists' || code === 'email_exists' || message.includes('already registered')) return 'err_user_exists';
   if (code === 'weak_password') return 'err_weak_password';
   if (code === 'over_request_rate_limit' || code === 'over_email_send_rate_limit' || error.status === 429) return 'err_rate_limit';
+  if (code === 'same_password') return 'err_same_password';
+  if (code === 'email_address_not_authorized') return 'err_email_not_authorized';
+  if (code === 'session_not_found' || error.name === 'AuthSessionMissingError') return 'err_link_expired';
   if (code === 'email_not_confirmed') return 'err_email_not_confirmed';
   if (code === 'email_address_invalid') return 'err_email';
   if (message.includes('fetch') || message.includes('network')) return 'err_network';
@@ -166,17 +200,19 @@ function validate(form, fields) {
   let ok = true;
   const values = {};
   for (const field of fields) {
-    const value = form.elements[field].value.trim();
+    // Пароли не обрезаем: пробел может быть частью пароля.
+    const raw = form.elements[field].value;
+    const value = field.startsWith('password') ? raw : raw.trim();
     values[field] = value;
     let key = '';
     if (field === 'name' && (value.length < 1 || value.length > 80)) key = 'err_name';
     if (field === 'phone' && !PHONE_RE.test(value)) key = 'err_phone';
     if (field === 'email' && !EMAIL_RE.test(value)) key = 'err_email';
-    if (field === 'password' && form.elements.password.value.length < 8) key = 'err_password';
+    if (field === 'password' && value.length < 8) key = 'err_password';
+    if (field === 'password2' && value !== form.elements.password.value) key = 'err_password_mismatch';
     setFieldError(form, field, key);
     if (key) ok = false;
   }
-  values.password = form.elements.password.value; // пароль не обрезаем
   return ok ? values : null;
 }
 
@@ -243,6 +279,64 @@ logoutBtn.addEventListener('click', async () => {
 
 
 // ============================================================
+// Забыли пароль
+// ============================================================
+// 1. Гость просит письмо со ссылкой.
+$('#forgotBtn').addEventListener('click', () => {
+  forgotForm.elements.email.value = loginForm.elements.email.value; // чтобы не вводить дважды
+  switchTab('forgot');
+});
+$('#forgotBack').addEventListener('click', () => switchTab('login'));
+
+forgotForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const okEl = forgotForm.querySelector('.form-ok');
+  setFormError(forgotForm, '');
+  setMessage(okEl, '');
+  const values = validate(forgotForm, ['email']);
+  if (!values) return;
+
+  const button = forgotForm.querySelector('button[type="submit"]');
+  setBusy(button, true);
+  const { error } = await db.auth.resetPasswordForEmail(values.email, {
+    redirectTo: location.origin + location.pathname,
+  });
+  setBusy(button, false);
+
+  if (error) {
+    setFormError(forgotForm, authErrorKey(error));
+    return;
+  }
+  // Не говорим, есть ли такой аккаунт: иначе можно проверять чужие адреса.
+  setMessage(okEl, 'forgotSent');
+});
+
+// 2. Гость открыл ссылку из письма и задаёт новый пароль.
+newPasswordForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  setFormError(newPasswordForm, '');
+  const values = validate(newPasswordForm, ['password', 'password2']);
+  if (!values) return;
+
+  const button = newPasswordForm.querySelector('button[type="submit"]');
+  setBusy(button, true);
+  const { error } = await db.auth.updateUser({ password: values.password });
+  setBusy(button, false);
+
+  if (error) {
+    setFormError(newPasswordForm, authErrorKey(error));
+    return;
+  }
+  recovering = false;
+  newPasswordForm.reset();
+  switchTab('done');
+  // На других устройствах, где был вход со старым паролем, выходим из аккаунта.
+  db.auth.signOut({ scope: 'others' });
+});
+$('#passwordDoneBtn').addEventListener('click', () => authDialog.close());
+
+
+// ============================================================
 // Шапка: вошёл или нет
 // ============================================================
 async function loadProfile(userId) {
@@ -283,6 +377,11 @@ db.auth.onAuthStateChange((event, newSession) => {
   setTimeout(() => {
     if (session) renderSignedIn(session.user);
     else renderSignedOut();
+    // Проверяем и адрес: событие приходит и в другие открытые вкладки сайта.
+    if (event === 'PASSWORD_RECOVERY' && openedByRecoveryLink) {
+      recovering = true;
+      openAuth('newPassword');
+    }
   }, 0);
 });
 
@@ -936,3 +1035,9 @@ async function setStatus(id, status) {
 applyTranslations();
 renderBooking();
 if (location.hash === '#admin') openAdmin();
+// Ссылка из письма устарела или уже использована: предлагаем запросить новую.
+if (recoveryLinkFailed) {
+  history.replaceState(null, '', location.pathname + location.search);
+  openAuth('forgot');
+  setFormError(forgotForm, 'err_link_expired');
+}
